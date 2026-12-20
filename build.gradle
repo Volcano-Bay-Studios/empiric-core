@@ -1,0 +1,62 @@
+plugins {
+    id 'maven-publish'
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    def javaVer = project.findProperty('java_version') ?: '21'
+    sourceCompatibility = JavaVersion.toVersion(javaVer)
+    targetCompatibility = JavaVersion.toVersion(javaVer)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-parameters'
+}
+
+dependencies {
+    def fastutilVer = project.findProperty('fastutil_version') ?: '8.5.12'
+    implementation "it.unimi.dsi:fastutil:${fastutilVer}"
+    implementation 'org.ow2.asm:asm:9.7.1'
+    testImplementation "it.unimi.dsi:fastutil:${fastutilVer}"
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    systemProperty 'empiric.fuzz', System.getProperty('empiric.fuzz', 'short')
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+    }
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            artifactId = 'empiric-core'
+            from components.java
+        }
+    }
+
+    repositories {
+        mavenLocal()
+        maven {
+            url = "https://maven.ryanhcode.dev/releases/"
+
+            credentials {
+                username = "modog"
+                password = System.getenv("PRIVATE_MAVEN_TOKEN") ?: ""
+            }
+
+            authentication {
+                basic(BasicAuthentication)
+            }
+        }
+    }
+}
